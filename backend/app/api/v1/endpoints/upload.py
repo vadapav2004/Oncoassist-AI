@@ -1,7 +1,9 @@
 from pathlib import Path
 
-from fastapi import APIRouter, File, HTTPException, UploadFile
+from fastapi import APIRouter, File, UploadFile
+
 from app.utils.pdf_parser import extract_text
+from app.rag.ingest import ingest_report
 
 router = APIRouter()
 
@@ -15,17 +17,16 @@ async def upload_file(file: UploadFile = File(...)):
 
     contents = await file.read()
 
-    if len(contents) == 0:
-        raise HTTPException(status_code=400, detail="Uploaded file is empty.")
-
-    with open(file_path, "wb") as f:
-        f.write(contents)
+    with open(file_path, "wb") as buffer:
+        buffer.write(contents)
 
     text = extract_text(str(file_path))
 
+    ingest_report(text)
+
     return {
         "filename": file.filename,
-        "size": len(contents),
+        "status": "uploaded successfully",
         "characters": len(text),
         "preview": text[:500]
     }
